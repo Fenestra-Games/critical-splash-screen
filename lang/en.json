@@ -26,7 +26,7 @@
       "MenuName": "Per-Character Setup",
       "MenuLabel": "Open Per-Character Setup",
       "MenuHint": "Add characters (paste an Actor UUID or drag one in) and set their crit and fumble images, sounds, and crit threshold.",
-      "Intro": "Drag an actor onto a row or paste an Actor UUID. Leave \"Crit on\" blank for a normal natural 20, or the character's own critical threshold (for example Improved Critical) if lower. Sounds play even when no image is set for that character.",
+      "Intro": "Add characters with the strip below. Leave \"Crit on\" blank for a normal natural 20, or the character's own critical threshold (for example Improved Critical) if lower. Sounds play even when no image is set for that character.",
       "ActorPlaceholder": "Drag actor here or paste UUID/id",
       "CritOn": "Crit on",
       "CritOnTitle": "Crit on this value or higher",
@@ -41,7 +41,13 @@
       "DropFailed": "Critical Splash Screens: couldn't resolve that dropped actor.",
       "Saved": "Critical Splash Screens: character setup saved.",
       "Actor": "Actor",
-      "NewCharacter": "New character"
+      "NewCharacter": "New character",
+      "AddTitle": "Add a character",
+      "DropHint": "Drag an actor here or paste a UUID/id",
+      "SelectPlaceholder": "Select a player character",
+      "AddAll": "Add all player characters",
+      "AddBlank": "Blank card",
+      "NoneAvailable": "All player characters are already added."
     },
     "Save": "Save"
   }

@@ -1,8 +1,30 @@
 <div class="css-pane">
   <p class="css-note">{{localize "CSS.Character.Intro"}}</p>
 
+  <section class="css-add">
+    <h3>{{localize "CSS.Character.AddTitle"}}</h3>
+    <div class="css-add-drop">
+      <i class="fas fa-user-plus"></i>
+      <input type="text" class="css-add-input" placeholder="{{localize "CSS.Character.DropHint"}}">
+      <button type="button" data-action="addFromInput">{{localize "CSS.Character.Add"}}</button>
+    </div>
+    <div class="css-add-pick">
+      {{#if available.length}}
+      <select class="css-add-select">
+        <option value="">{{localize "CSS.Character.SelectPlaceholder"}}</option>
+        {{#each available}}<option value="{{id}}">{{name}}</option>{{/each}}
+      </select>
+      <button type="button" data-action="addSelected">{{localize "CSS.Character.Add"}}</button>
+      <button type="button" data-action="addAllPlayers">{{localize "CSS.Character.AddAll"}}</button>
+      {{else}}
+      <small>{{localize "CSS.Character.NoneAvailable"}}</small>
+      {{/if}}
+      <button type="button" data-action="addRow"><i class="fas fa-plus"></i> {{localize "CSS.Character.AddBlank"}}</button>
+    </div>
+  </section>
+
   {{#each rows}}
-  <details class="css-card" data-row="{{@index}}" {{#if open}}open{{/if}}>
+  <details class="css-card" data-row="{{@index}}" data-actor="{{actorId}}" {{#if open}}open{{/if}}>
     <summary class="css-card-summary">
       <img class="css-card-img" src="{{actorImg}}" alt="">
       <span class="css-card-name">{{actorName}}</span>
@@ -63,7 +85,6 @@
   {{/each}}
 
   <footer class="css-buttons">
-    <button type="button" data-action="addRow"><i class="fas fa-plus"></i> {{localize "CSS.Character.Add"}}</button>
     <button type="submit"><i class="fas fa-save"></i> {{localize "CSS.Save"}}</button>
   </footer>
 </div>

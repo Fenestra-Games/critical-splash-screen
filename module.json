@@ -1,0 +1,57 @@
+{
+  "id": "critical-splash-screen",
+  "type": "module",
+  "title": "Critical Splash Screens",
+  "description": "Show a per-character splash image and play a sound on natural 20s and natural 1s in dnd5e, with lowered crit thresholds and a random death sound.",
+  "version": "3.0.2",
+  "authors": [
+    {
+      "name": "Fenestra Games",
+      "email": "support@fenestra.gripe"
+    }
+  ],
+  "license": "LICENSE",
+  "readme": "README.md",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "relationships": {
+    "requires": [
+      {
+        "id": "sequencer",
+        "type": "module",
+        "compatibility": {}
+      }
+    ],
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.0.0",
+          "verified": "6.1.2"
+        }
+      }
+    ]
+  },
+  "scripts": [
+    "scripts/critical-splash-screen.js"
+  ],
+  "styles": [
+    "styles/critical-splash-screen.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "media": [],
+  "url": "https://github.com/Thriceisalways/critical-splash-screen",
+  "manifest": "https://github.com/Thriceisalways/critical-splash-screen/releases/latest/download/module.json",
+  "download": "https://github.com/Thriceisalways/critical-splash-screen/releases/latest/download/module.zip",
+  "bugs": "https://github.com/Thriceisalways/critical-splash-screen/issues",
+  "changelog": "https://github.com/Thriceisalways/critical-splash-screen/releases"
+}

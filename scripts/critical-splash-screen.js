@@ -196,6 +196,9 @@ class CharacterConfig extends foundry.applications.api.HandlebarsApplicationMixi
     },
     actions: {
       addRow: CharacterConfig.onAddRow,
+      addSelected: CharacterConfig.onAddSelected,
+      addFromInput: CharacterConfig.onAddFromInput,
+      addAllPlayers: CharacterConfig.onAddAllPlayers,
       deleteRow: CharacterConfig.onDeleteRow,
       pickImage: CharacterConfig.onPickImage
     }
@@ -219,7 +222,13 @@ class CharacterConfig extends foundry.applications.api.HandlebarsApplicationMixi
       };
     });
 
-    return { rows };
+    const used = new Set(this.rows.map((row) => row.actorId));
+    const available = game.actors
+      .filter((a) => a.type === "character" && a.hasPlayerOwner && !used.has(a.id))
+      .map((a) => ({ id: a.id, name: a.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    return { rows, available };
   }
 
   /**
@@ -242,6 +251,52 @@ class CharacterConfig extends foundry.applications.api.HandlebarsApplicationMixi
         open: form.querySelector(`details[data-row="${index}"]`)?.open ?? row.open
       };
     });
+  }
+
+  /**
+   * Adds a card for an actor id, or opens and scrolls to the existing card
+   * if that actor is already set up.
+   */
+  _addActor(actorId) {
+    this._syncRowsFromDOM();
+    const existing = this.rows.find((row) => row.actorId === actorId);
+    if (existing) {
+      existing.open = true;
+    } else {
+      this.rows.push({
+        actorId, critFile: "", critSound: "", fumbleFile: "", fumbleSound: "", critThreshold: "", open: true
+      });
+    }
+    this._scrollToActor = actorId;
+    return this.render();
+  }
+
+  static onAddSelected() {
+    const select = this.element.querySelector("select.css-add-select");
+    const id = select?.value;
+    if (id) this._addActor(id);
+  }
+
+  static onAddFromInput() {
+    const input = this.element.querySelector("input.css-add-input");
+    const id = resolveActorIdFromInput(input?.value);
+    if (!id) {
+      ui.notifications.warn(game.i18n.localize("CSS.Character.DropFailed"));
+      return;
+    }
+    this._addActor(id);
+  }
+
+  static onAddAllPlayers() {
+    this._syncRowsFromDOM();
+    const used = new Set(this.rows.map((row) => row.actorId));
+    for (const actor of game.actors) {
+      if (actor.type !== "character" || !actor.hasPlayerOwner || used.has(actor.id)) continue;
+      this.rows.push({
+        actorId: actor.id, critFile: "", critSound: "", fumbleFile: "", fumbleSound: "", critThreshold: "", open: false
+      });
+    }
+    this.render();
   }
 
   static onAddRow() {
@@ -279,6 +334,42 @@ class CharacterConfig extends foundry.applications.api.HandlebarsApplicationMixi
    */
   _onRender(context, options) {
     super._onRender?.(context, options);
+
+    // Add-a-character strip: drop an actor, or paste an id/UUID and press Enter.
+    const drop = this.element.querySelector(".css-add-drop");
+    const addInput = this.element.querySelector("input.css-add-input");
+    if (drop) {
+      drop.addEventListener("dragover", (event) => event.preventDefault());
+      drop.addEventListener("drop", (event) => {
+        event.preventDefault();
+        let data;
+        try {
+          data = JSON.parse(event.dataTransfer.getData("text/plain"));
+        } catch (err) {
+          return;
+        }
+        if (data?.type !== "Actor" || !data.uuid) return;
+        const actor = fromUuidSync(data.uuid);
+        if (!actor) {
+          ui.notifications.warn(game.i18n.localize("CSS.Character.DropFailed"));
+          return;
+        }
+        this._addActor(actor.id);
+      });
+    }
+    if (addInput) {
+      addInput.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        CharacterConfig.onAddFromInput.call(this);
+      });
+    }
+
+    if (this._scrollToActor) {
+      const target = this.element.querySelector(`details[data-actor="${this._scrollToActor}"]`);
+      target?.scrollIntoView({ block: "nearest" });
+      this._scrollToActor = null;
+    }
 
     const inputs = this.element.querySelectorAll("input[data-actor-drop]");
     for (const input of inputs) {
@@ -547,8 +638,18 @@ async function existingFileOrNull(path, label) {
   return null;
 }
 
+/**
+ * True only on the one client that should act. Several GM clients can be
+ * connected at once (two tabs, a second device, an assistant GM), and each
+ * would otherwise run the same handler and play its own random sound.
+ */
+function isActingGM() {
+  return game.user.isGM && game.users.activeGM?.id === game.user.id;
+}
+
 Hooks.once("ready", () => {
   const handledMessageIds = new Set();
+  const recentDeaths = new Map();
 
   if (game.user.isGM) {
     ensureImagesFolder();
@@ -559,7 +660,7 @@ Hooks.once("ready", () => {
     // fire on every connected client, and Sequencer's .play() already
     // broadcasts to everyone from a single call, so running this on
     // every client would multiply effects/sounds.
-    if (!game.user.isGM) return;
+    if (!isActingGM()) return;
 
     if (handledMessageIds.has(message.id)) return;
 
@@ -655,13 +756,22 @@ Hooks.once("ready", () => {
     // Same reasoning as above: GM client only, or every connected
     // player's client would each pick and broadcast their own
     // random death sound.
-    if (!game.user.isGM) return;
+    if (!isActingGM()) return;
     if (!effect.statuses?.has("dead")) return;
+
+    // The same death can create more than one "dead" effect (linked and
+    // unlinked tokens, other modules re-applying it), so only play once per
+    // actor within a few seconds.
+    const deathKey = effect.parent?.uuid ?? effect.uuid;
+    const now = Date.now();
+    if (now - (recentDeaths.get(deathKey) ?? 0) < 5000) return;
+    recentDeaths.set(deathKey, now);
 
     const folderPath = game.settings.get(MODULE_ID, "deathSoundFolder");
     const chosen = await pickRandomFileFromFolder(folderPath);
     if (!chosen) return;
 
+    console.log(`Critical Splash Screens | Death sound: ${chosen}`);
     const AH = foundry.audio?.AudioHelper ?? AudioHelper;
     AH.play({ src: chosen, volume: 0.8, autoplay: true, loop: false }, true);
   });
