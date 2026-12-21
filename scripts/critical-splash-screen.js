@@ -447,6 +447,18 @@ Hooks.once("init", () => {
 const ELIGIBLE_ROLL_TYPES = ["attack", "skill", "ability", "death"];
 
 function getRollType(message) {
+  const sys = message.system ?? {};
+
+  // dnd5e 6.x: chat messages are typed and carry their data in message.system.
+  if (message.type === "usage" && sys.activity?.type === "attack") return "attack";
+  if (message.type === "check") {
+    if (sys.skill || sys.type === "skill") return "skill";
+    if (sys.type === "ability") return "ability";
+    return null;
+  }
+  if (message.type === "save" && sys.type === "death") return "death";
+
+  // dnd5e 5.x fallback: roll info lived in flags.
   if (message.flags?.dnd5e?.activity?.type === "attack") return "attack";
   return message.flags?.dnd5e?.roll?.type ?? null;
 }
@@ -546,9 +558,13 @@ Hooks.once("ready", () => {
     const effectiveThreshold =
       manualThreshold ?? (typeof flagThreshold === "number" && flagThreshold < 20 ? flagThreshold : null);
 
-    const isCrit = effectiveThreshold
-      ? isNaturalAtLeast(roll, effectiveThreshold)
-      : (roll.isCritical ?? isNaturalTwenty(roll));
+    // roll.isCritical already respects the roll's own criticalSuccess option,
+    // which dnd5e sets from things like Improved Critical, so it is checked
+    // alongside the manual and flag thresholds.
+    const isCrit = manualThreshold
+      ? isNaturalAtLeast(roll, manualThreshold)
+      : ((roll.isCritical ?? isNaturalTwenty(roll))
+        || (effectiveThreshold ? isNaturalAtLeast(roll, effectiveThreshold) : false));
     const isFumble = roll.isFumble ?? isNaturalOne(roll);
     if (!isCrit && !isFumble) return;
 

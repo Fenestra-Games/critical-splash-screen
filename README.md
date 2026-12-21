@@ -7,8 +7,8 @@ Show a per-character splash image and play a sound on natural 20s and natural 1s
 
 ![Banner placeholder](docs/banner.png)
 
-- **Foundry:** v11 or newer, verified on v14
-- **System:** dnd5e
+- **Foundry:** v14 (verified on 14.371)
+- **System:** dnd5e 6.0 or newer (verified on 6.1.2)
 - **Requires:** [Sequencer](https://foundryvtt.com/packages/sequencer)
 - **Licence:** MIT
 - **Author:** Fenestra Games (support@fenestra.gripe). Made using Claude AI.

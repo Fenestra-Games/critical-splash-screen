@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0
+
+- Updated for Foundry 14.371 and dnd5e 6.1. dnd5e 6 moved chat message data out of flags, so roll detection now reads the typed messages (usage, check, save).
+- Crits now also honour the roll's own critical threshold, so Improved Critical works even when the actor flag is not set.
+- Now requires Foundry 14 and dnd5e 6.0 or newer. Use 2.11.0 for older versions.
+
 ## 2.10.0
 
 - Rebranded as a Fenestra Games module, with an MIT licence.
