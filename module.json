@@ -3,7 +3,7 @@
   "type": "module",
   "title": "Critical Splash Screens",
   "description": "Show a per-character splash image and play a sound on natural 20s and natural 1s in dnd5e, with lowered crit thresholds and a random death sound.",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "authors": [
     {
       "name": "Fenestra Games",

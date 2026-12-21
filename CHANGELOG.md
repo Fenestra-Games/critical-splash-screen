@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.3
+
+- Attack rolls now trigger in worlds without Midi-QOL. Plain dnd5e 6.1 posts the attack roll as its own `attack` message, which was not recognised.
+
 ## 3.0.2
 
 - The death sound now plays once. Only one GM client acts at a time, so a second GM tab or device no longer layers its own random sound, and duplicate "dead" effects on the same actor within five seconds are ignored.

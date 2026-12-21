@@ -545,6 +545,9 @@ function getRollType(message) {
   const sys = message.system ?? {};
 
   // dnd5e 6.x: chat messages are typed and carry their data in message.system.
+  // Vanilla dnd5e posts the attack roll as its own "attack" message. With
+  // Midi-QOL the roll sits on the "usage" card instead.
+  if (message.type === "attack") return "attack";
   if (message.type === "usage" && sys.activity?.type === "attack") return "attack";
   if (message.type === "check") {
     if (sys.skill || sys.type === "skill") return "skill";
@@ -552,6 +555,10 @@ function getRollType(message) {
     return null;
   }
   if (message.type === "save" && sys.type === "death") return "death";
+
+  // Last resort: the roll itself says what it is.
+  const kind = message.rolls?.[0]?.options?.rollType;
+  if (kind === "attack" || kind === "death") return kind;
 
   // dnd5e 5.x fallback: roll info lived in flags.
   if (message.flags?.dnd5e?.activity?.type === "attack") return "attack";
