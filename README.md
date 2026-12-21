@@ -2,8 +2,8 @@
 
 Show a per-character splash image and play a sound on natural 20s and natural 1s in Foundry VTT, with lowered crit thresholds and a random death sound.
 
-> [!IMPORTANT]
-> **AMEND:** Add a banner screenshot or a short GIF of a crit splash here. Suggested size: about 900 px wide.
+> [!Reminder]
+> **AMEND:** Add a banner screenshot or a short GIF here. 900 px wide.
 
 ![Banner placeholder](docs/banner.png)
 
