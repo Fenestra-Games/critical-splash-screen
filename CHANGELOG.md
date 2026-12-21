@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.1
+
+- Splash images now default to `assets/critical-splash-screen/`, which is created automatically. Foundry deletes everything inside `modules/critical-splash-screen/` on each update, so images saved there were lost. Move any existing images to the new folder and re-pick them in Per-Character Setup.
+- If a character's image or sound is missing, the GM gets a warning naming the file and the default image is used instead of an error.
+
 ## 3.0.0
 
 - Updated for Foundry 14.371 and dnd5e 6.1. dnd5e 6 moved chat message data out of flags, so roll detection now reads the typed messages (usage, check, save).

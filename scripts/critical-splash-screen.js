@@ -30,6 +30,10 @@
 
 const MODULE_ID = "critical-splash-screen";
 
+// User images live outside modules/ because Foundry deletes and replaces the
+// whole module folder on every update.
+const USER_IMAGES_PATH = "assets/critical-splash-screen";
+
 const DEFAULT_ANIMATION_ENTRY = {
   duration: 2000,
   fadeIn: 300,
@@ -110,7 +114,7 @@ class GlobalSettingsConfig extends foundry.applications.api.HandlebarsApplicatio
     const targetName = target.dataset.target;
     const pickerType = target.dataset.pickerType || "image";
     const input = this.element.querySelector(`[name="${targetName}"]`);
-    const current = input?.value ?? "";
+    const current = input?.value || (pickerType === "image" ? USER_IMAGES_PATH : "");
 
     const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
     new FP({
@@ -257,7 +261,7 @@ class CharacterConfig extends foundry.applications.api.HandlebarsApplicationMixi
     const targetName = target.dataset.target;
     const pickerType = target.dataset.pickerType || "image";
     const input = this.element.querySelector(`[name="${targetName}"]`);
-    const current = input?.value ?? "";
+    const current = input?.value || (pickerType === "image" ? USER_IMAGES_PATH : "");
 
     const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
     new FP({
@@ -499,24 +503,48 @@ async function pickRandomFileFromFolder(folderPath) {
 }
 
 /**
- * Makes sure modules/critical-splash-screen/images exists, so the file
- * picker has somewhere sensible to land when a GM saves a new splash
- * image, even on a fresh install where the module's own empty folder
- * didn't survive being zipped/pushed to git.
+ * Makes sure assets/critical-splash-screen exists, so the file picker has
+ * somewhere safe to land when a GM saves a new splash image. Unlike the
+ * module's own folder, it survives module updates.
  */
 async function ensureImagesFolder() {
   const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
-  const path = `modules/${MODULE_ID}/images`;
-  try {
-    await FP.browse("data", path);
-  } catch (err) {
+  for (const path of ["assets", USER_IMAGES_PATH]) {
     try {
-      await FP.createDirectory("data", path);
-      console.log(`Critical Splash Screens | Created missing folder: ${path}`);
-    } catch (createErr) {
-      console.warn(`Critical Splash Screens: could not create ${path}.`, createErr);
+      await FP.browse("data", path);
+    } catch (err) {
+      try {
+        await FP.createDirectory("data", path);
+        console.log(`Critical Splash Screens | Created missing folder: ${path}`);
+      } catch (createErr) {
+        console.warn(`Critical Splash Screens: could not create ${path}.`, createErr);
+      }
     }
   }
+}
+
+const warnedMissingFiles = new Set();
+
+/**
+ * Returns the path if the file exists on the server, otherwise null. The GM
+ * is told once per file per session, since only the GM client runs this.
+ */
+async function existingFileOrNull(path, label) {
+  if (!path) return null;
+  let exists = false;
+  try {
+    exists = await foundry.canvas.srcExists(path);
+  } catch (err) {
+    exists = true; // could not check, let Sequencer try
+  }
+  if (exists) return path;
+
+  if (!warnedMissingFiles.has(path)) {
+    warnedMissingFiles.add(path);
+    ui.notifications.warn(`Critical Splash Screens: ${label} not found: ${path}`, { permanent: true });
+    console.warn(`Critical Splash Screens | ${label} not found: ${path}`);
+  }
+  return null;
 }
 
 Hooks.once("ready", () => {
@@ -582,22 +610,29 @@ Hooks.once("ready", () => {
     // This runs regardless of whether an image is set, so a character
     // with no custom image (falling back to the default splash) still
     // gets a sound.
-    let soundFile = anim?.sound ?? null;
+    let soundFile = await existingFileOrNull(anim?.sound, "custom sound");
     if (!soundFile) {
       const folderSetting = isCrit ? "critSoundFolder" : "fumbleSoundFolder";
       const soundFolder = game.settings.get(MODULE_ID, folderSetting);
       soundFile = await pickRandomFileFromFolder(soundFolder);
     }
 
+    // If the character's own image is missing, fall back to the default
+    // splash rather than failing silently.
+    let imageFile = await existingFileOrNull(anim?.file, "splash image");
+    if (!imageFile && anim?.file && fallback?.file && fallback.file !== anim.file) {
+      imageFile = await existingFileOrNull(fallback.file, "default splash image");
+    }
+
     // Nothing to show and nothing to play, genuinely nothing to do.
-    if (!anim?.file && !soundFile) return;
+    if (!imageFile && !soundFile) return;
 
     const sequence = new Sequence();
 
-    if (anim?.file) {
+    if (imageFile) {
       sequence
         .effect()
-        .file(anim.file)
+        .file(imageFile)
         .screenSpace()
         .screenSpaceAnchor({ x: 0.5, y: 0.5 })
         .screenSpaceScale({ x: scale, y: scale, fitX: true, fitY: true })
